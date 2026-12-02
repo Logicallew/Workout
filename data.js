@@ -21,7 +21,7 @@ const DEFAULT_TEMPLATES = [
   {id:'A',name:'A – Push',focus:'Chest, shoulders, triceps',ex:[['inc',3,10,12],['flat',2,10,12],['shp',2,10,12],['lat',2,12,15],['fly',2,12,15],['tri',2,10,12]]},
   {id:'B',name:'B – Pull',focus:'Back, rear delts, biceps, traps',ex:[['row1',3,10,12],['row2',2,10,12],['rfly',2,12,15],['curl',2,10,12],['ham',2,10,12],['shr',2,12,15]]},
   {id:'C',name:'C – Legs & Core',focus:'Legs, glutes, abs',ex:[['gob',3,12,15],['rdl',2,10,12],['calf',3,15,20],['lr',2,12,15],['cr',2,15,20],['rt',2,20,20]]}
-].map(t => ({...t, ex:t.ex.map(([id,sets,min,max]) => ({id,sets:Math.max(3,sets),min,max,w:startW(id)}))}));
+].map(t => ({...t, focus:'', focusAuto:true, ex:t.ex.map(([id,sets,min,max]) => ({id,sets:Math.max(3,sets),min,max,w:startW(id)}))}));
 // [dumbbells (0 = bodyweight), kind] per exercise
 const EX_META = {inc:[2,'compound'],flat:[2,'compound'],shp:[2,'compound'],lat:[2,'isolation'],fly:[2,'isolation'],tri:[1,'isolation'],row1:[1,'compound'],row2:[2,'compound'],rfly:[2,'isolation'],curl:[2,'isolation'],ham:[2,'isolation'],shr:[2,'isolation'],gob:[1,'compound'],rdl:[2,'compound'],calf:[2,'isolation'],lr:[0,'core'],cr:[0,'core'],rt:[0,'core'],arn:[2,'compound'],sk:[2,'isolation'],pull:[1,'compound'],cc:[1,'isolation'],icurl:[2,'isolation'],lun:[2,'compound'],bss:[2,'compound'],ht:[1,'compound'],pl:[0,'core'],bic:[0,'core']};
 const DEFAULT_PLATES = {'1.1':4,'2.3':4,'4':4,'6.5':4};

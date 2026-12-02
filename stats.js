@@ -22,6 +22,24 @@ function fileToPhoto(file) { // shrink to max 1000px JPEG so storage stays small
 function hydratePhotos() { document.querySelectorAll('img[data-ph]').forEach(async img => { const d = await kv.get('photo:' + img.dataset.ph); if (d) img.src = d; }); }
 const _render0 = render; render = function () { _render0(); hydratePhotos(); };
 
+/* ---------- Estimated calories (rough guide only) ----------
+   Energy above resting = minutes x (MET - 1) x 3.5 x body kg / 200. Minutes come from your workout time, shared between
+   exercises by how much lifting and resting each took. MET is higher for big compound lifts and for sets taken closer to failure. */
+const kcalOn = () => S.settings.kcal !== false;
+function kcalBW() { const b = [...S.body].reverse().find(x => x.weight); return b ? b.weight : (+S.settings.bw || 70); }
+function kcalFor(h) {
+  const rest = +S.settings.rest || 60, kg = kcalBW(), MET = { compound: 5, isolation: 4, core: 3.8 };
+  const items = h.exercises.map(e => {
+    if (e.skipped) return null; const d = e.sets.filter(s => s.done); if (!d.length) return null;
+    const reps = d.reduce((t, s) => t + (+s.r || 0), 0), work = reps * 3 + d.length * rest; // seconds of lifting plus resting
+    const rirs = d.map(s => s.rir).filter(r => r !== '' && r != null).map(Number), avg = rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : 2.5;
+    return { work, met: (MET[exInfo(e.id).kind] || 4) * (avg <= 1 ? 1.1 : avg >= 4 ? .9 : 1) }; });
+  const sumWork = items.reduce((t, x) => t + (x ? x.work : 0), 0); if (!sumWork) return { total: 0, by: [] };
+  const est = sumWork * 1.3 / 60, dur = h.duration / 60000, mins = dur > 0 ? Math.min(dur, est * 1.6) : est; // cap so idle time on the timer cannot inflate it
+  const by = items.map(x => x ? Math.round(mins * (x.work / sumWork) * (x.met - 1) * 3.5 * kg / 200) : 0);
+  return { total: by.reduce((a, b) => a + b, 0), by };
+}
+
 /* ---------- Progress tab ---------- */
 function rHistory() {
   const tabs = [['cal', 'Calendar'], ['stats', 'Stats']]; if (S.settings.body !== false) tabs.push(['body', 'Body']);
@@ -35,7 +53,7 @@ function buckets(p) { // last 8 weeks or 6 months
     if (p === 'w') { s = new Date(weekStart()); s.setDate(s.getDate() - 7 * i); e = new Date(s); e.setDate(e.getDate() + 7); l = s.getDate() + '/' + (s.getMonth() + 1); }
     else { const b = new Date(); s = new Date(b.getFullYear(), b.getMonth() - i, 1); e = new Date(b.getFullYear(), b.getMonth() - i + 1, 1); l = s.toLocaleDateString(undefined, { month: 'short' }); }
     const hs = S.history.filter(h => h.start >= s.getTime() && h.start < e.getTime()), t = hs.map(totals), sum = k => t.reduce((a, x) => a + x[k], 0);
-    out.push({ l, n: hs.length, v: Math.round(sum('vol')), sets: sum('sets'), reps: sum('reps'), min: Math.round(hs.reduce((a, h) => a + h.duration, 0) / 60000) });
+    out.push({ l, kcal: kcalOn() ? hs.reduce((a, h) => a + kcalFor(h).total, 0) : 0, n: hs.length, v: Math.round(sum('vol')), sets: sum('sets'), reps: sum('reps'), min: Math.round(hs.reduce((a, h) => a + h.duration, 0) / 60000) });
   }
   return out;
 }
@@ -69,6 +87,7 @@ function statsHtml() {
   <div class="card"><b>Workouts per ${unit}</b>${svgBars(b.map(x => x.n), b.map(x => x.l))}</div>
   <div class="card"><b>Volume per ${unit} (kg)</b>${svgBars(b.map(x => x.v), b.map(x => x.l))}</div>
   <div class="card"><b>Training time per ${unit} (minutes)</b>${svgBars(b.map(x => x.min), b.map(x => x.l))}</div>
+  ${kcalOn() ? `<div class="card"><b>Estimated calories per ${unit}</b><div class="mu">Roughly ${cur.kcal} kcal this ${unit}${cur.n ? ', about ' + Math.round(cur.kcal / cur.n) + ' per workout' : ''}. A rough guide only, often 30 to 50 percent out.</div>${svgBars(b.map(x => x.kcal), b.map(x => x.l))}</div>` : ''}
   ${id ? `<div class="card"><div class="row sp" style="gap:6px">${sel('stEx', id, cand.map(x => [x.id, exName(x.id)]))}${sel('stMet', stMet, [['w', exInfo(id).db ? 'Heaviest set' : 'Most reps'], ['r', 'Best reps'], ['v', 'Volume']])}</div><div class="mu" style="margin:6px 0">Last ${ser.length} session${ser.length === 1 ? '' : 's'}</div>${ser.length > 1 ? svgLine(ser) : '<div class="mu">Needs two sessions to draw a trend.</div>'}</div>` : ''}
   <div class="card"><b>Personal bests</b>${bests.map(x => `<div class="row sp tag"><span>${esc(exName(x.id))}</span><span>${esc(x.text)}</span></div>`).join('')}<div class="mu" style="margin-top:6px">Heaviest set (then most reps). Bodyweight exercises show most reps.</div></div>
   <button class="big" data-act="mapgo">See which muscles you've trained</button>`;
@@ -114,7 +133,7 @@ Object.assign(actions, {
   },
   export: async () => { const out = JSON.parse(JSON.stringify(S)); out._photos = {};
     for (const b of S.body || []) for (const id of b.photos || []) { const v = await kv.get('photo:' + id); if (v) out._photos[id] = v; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' })); a.download = 'workout-backup-' + isoD(new Date()) + '.json'; a.click(); }
+    S.settings.lastExport = Date.now(); save(); out.settings.lastExport = S.settings.lastExport; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' })); a.download = 'workout-backup-' + isoD(new Date()) + '.json'; a.click(); }
 });
 document.addEventListener('change', e => { const t = e.target, k = t.dataset && t.dataset.st; if (!k) return;
   if (k === 'stEx') stEx = t.value; else if (k === 'stMet') stMet = t.value; else if (k === 'bodyMet') bodyMet = t.value; else if (k === 'bodyDate') bodyDate = t.value || null; render(); });

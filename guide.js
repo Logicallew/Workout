@@ -10,17 +10,52 @@ function getInfo(id) {
   return { d: '', p: c.p || [], s: c.s || [], eq: c.eq || dbLabel(e.db), st: '', steps: c.steps || [], tips: c.tips || [], mis: [], alt: [], rec: c.rec || '' };
 }
 
-/* Simplified front and back body, drawn as SVG. lv = { muscle: 0..1 }; warn outlines untouched muscles. */
+/* Front and back body, drawn as SVG. lv = { muscle: 0..1 }; warn outlines untouched muscles. */
+let bsN = 0;
+const SIL = 'M100 40L93 40L92 54C80 57 66 58 58 64C50 68 47 80 47 92L44 124C43 132 42 138 41 142L34 186C33 194 31 204 35 212C40 214 45 208 46 200L53 150C55 142 56 134 57 124L60 98C61 110 64 128 66 148C67 162 66 176 64 188C61 214 62 244 66 268C66 276 66 282 67 288C65 306 66 330 69 352L70 362C68 372 66 380 74 382L86 382C90 380 90 372 89 364C90 344 92 316 92 290C93 278 95 266 96 252C98 232 99 214 100 204';
 function bodySvg(lv, warn) {
-  const mir = s => s + `<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`;
-  const M = (m, shape, pair) => { const v = lv[m] || 0;
-    const st = v ? `fill:var(--ac);fill-opacity:${(.3 + .7 * v).toFixed(2)}` : `fill:var(--bg);${warn ? 'stroke:var(--wa);stroke-width:1.6;stroke-dasharray:3 2' : ''}`;
-    return `<g style="${st}"><title>${MUSCLES[m]}</title>${pair ? mir(shape) : shape}</g>`; };
-  const base = `<g style="fill:var(--sf2)"><circle cx="100" cy="27" r="17"/><rect x="92" y="42" width="16" height="14" rx="4"/><path d="M62 60Q100 48 138 60L134 112L130 180L70 180L66 112Z"/><path d="M70 176L130 176L134 206L66 206Z"/>${mir('<rect x="34" y="68" width="22" height="84" rx="11"/><rect x="31" y="150" width="17" height="52" rx="8"/><rect x="66" y="200" width="32" height="96" rx="14"/><rect x="70" y="292" width="24" height="76" rx="11"/>')}</g>`;
-  const front = M('quads', '<rect x="67" y="204" width="29" height="88" rx="13"/>', 1) + M('obliques', '<path d="M71 106L86 106L86 174Q74 170 71 150Z"/>', 1) + M('abs', '<rect x="88" y="106" width="24" height="68" rx="9"/>') + M('chest', '<path d="M71 70Q99 64 99 72L99 102Q82 108 70 98Z"/>', 1) + M('traps', '<path d="M92 56L76 62Q72 70 82 70L100 62Z"/>', 1) + M('sidedelt', '<ellipse cx="46" cy="84" rx="9" ry="14"/>', 1) + M('frontdelt', '<ellipse cx="60" cy="80" rx="11" ry="15"/>', 1) + M('biceps', '<rect x="35" y="96" width="19" height="50" rx="9"/>', 1) + M('forearms', '<rect x="32" y="152" width="15" height="48" rx="7"/>', 1);
-  const back = M('lats', '<path d="M68 98L84 112L96 160L84 170Q70 150 66 114Z"/>', 1) + M('traps', '<path d="M100 50L74 62Q70 78 86 90L100 104L114 90Q130 78 126 62Z"/>') + M('upperback', '<rect x="84" y="96" width="32" height="28" rx="8"/>') + M('lowerback', '<rect x="86" y="150" width="28" height="28" rx="8"/>') + M('reardelt', '<ellipse cx="57" cy="80" rx="12" ry="15"/>', 1) + M('triceps', '<rect x="35" y="94" width="19" height="52" rx="9"/>', 1) + M('forearms', '<rect x="32" y="152" width="15" height="48" rx="7"/>', 1) + M('glutes', '<ellipse cx="84" cy="196" rx="17" ry="17"/>', 1) + M('hamstrings', '<rect x="67" y="218" width="29" height="74" rx="13"/>', 1) + M('calves', '<rect x="70" y="296" width="24" height="68" rx="11"/>', 1);
-  const fig = (body, label) => `<svg viewBox="0 0 200 392" role="img" aria-label="${label} view of the body" style="stroke:var(--sf2);stroke-width:1">${base}${body}<text x="100" y="387" text-anchor="middle" font-size="12" style="fill:var(--mu);stroke:none">${label}</text></svg>`;
-  return `<div class="bodies">${fig(front, 'Front')}${fig(back, 'Back')}</div>`;
+  const n = ++bsN, mir = s => s + `<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`;
+  const fig = (label, build) => {
+    const g = `bg${n}${label[0]}`, gb = `bb${n}${label[0]}`, f = `bf${n}${label[0]}`;
+    const M = (m, shape, pair) => { const v = lv[m] || 0;
+      const st = v ? `fill:url(#${g});fill-opacity:${(.45 + .55 * v).toFixed(2)};stroke:var(--ac);stroke-opacity:.9;stroke-width:.8${v >= .5 ? ';filter:url(#' + f + ')' : ''}`
+        : `fill:var(--sf2);fill:color-mix(in srgb,var(--sf2) 76%,var(--tx) 24%);stroke:var(--mu);stroke-opacity:.35;stroke-width:.7${warn ? ';stroke:var(--wa);stroke-opacity:.85;stroke-width:1.1;stroke-dasharray:2.5 2' : ''}`;
+      return `<g style="${st}"><title>${MUSCLES[m]}</title>${pair ? mir(shape) : shape}</g>`; };
+    const L = d => `<path d="${d}"/>`, line = `<g style="fill:none;stroke:var(--bg);stroke-opacity:.6;stroke-width:.8;stroke-linecap:round">`;
+    return `<svg viewBox="0 0 200 396" role="img" aria-label="${label} view of the body"><defs>
+      <linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ac)"/><stop offset="1" style="stop-color:var(--ac);stop-opacity:.7"/></linearGradient>
+      <linearGradient id="${gb}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sf2)"/><stop offset="1" style="stop-color:var(--sf2);stop-opacity:.7"/></linearGradient>
+      <filter id="${f}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <ellipse cx="100" cy="391" rx="40" ry="3" style="fill:var(--bg);opacity:.5"/>
+      <g style="fill:url(#${gb});stroke:none"><ellipse cx="100" cy="24" rx="14" ry="17"/>${mir(L(SIL))}</g>
+      ${build(M, L, line)}
+      <g style="fill:none;stroke:var(--mu);stroke-opacity:.5;stroke-width:1"><ellipse cx="100" cy="24" rx="14" ry="17"/>${mir(L(SIL))}</g>
+      <text x="100" y="396" text-anchor="middle" font-size="10" letter-spacing="1.5" style="fill:var(--mu)">${label.toUpperCase()}</text></svg>`;
+  };
+  const front = fig('Front', (M, L, line) =>
+    M('quads', L('M68 192C64 214 64 242 68 268C74 280 88 280 94 270C97 250 98 224 98 206C88 200 78 196 68 192Z'), 1) +
+    M('obliques', L('M66 114C72 116 80 116 89 112L89 168C80 172 73 168 68 150C65 136 65 126 66 114Z'), 1) +
+    M('abs', L('M92 104L108 104L109 168C108 178 104 184 100 186C96 184 92 178 91 168Z')) +
+    M('chest', L('M62 68C72 63 90 63 99 70L99 100C90 106 74 106 64 98C60 90 60 78 62 68Z'), 1) +
+    M('traps', L('M92 54C84 56 74 58 66 62L71 69C79 66 87 62 94 60Z'), 1) +
+    M('sidedelt', L('M57 63C50 66 46 78 47 90L48 104L55 102C54 92 53 80 54 70C55 66 56 64 57 63Z'), 1) +
+    M('frontdelt', L('M62 64C57 62 54 72 54 84C54 92 55 98 56 102L61 100C64 90 65 76 62 64Z'), 1) +
+    M('biceps', L('M48 106C46 116 45 126 44 132L55 134C56 124 58 114 59 104C55 102 51 102 48 106Z'), 1) +
+    M('forearms', L('M43 142C41 154 38 172 36 188C36 194 40 198 44 196C48 180 52 164 54 148C52 144 47 141 43 142Z'), 1) +
+    line + `<path d="M92 120H108M92 134H108M92 148H108M92 162H108M100 106V184"/>` + mir(`<path d="M81 204C83 228 85 248 87 268M63 96C70 102 82 102 98 98"/>`) + '</g>');
+  const back = fig('Back', (M, L, line) =>
+    M('calves', L('M68 292C65 308 66 328 70 346L72 352C78 354 86 352 89 346C91 328 92 308 90 294C84 286 74 286 68 292Z'), 1) +
+    M('hamstrings', L('M66 222C64 242 66 262 70 276C78 284 90 282 94 274C97 254 98 234 98 220C88 224 76 224 66 222Z'), 1) +
+    M('glutes', L('M64 188C62 196 64 210 72 216C84 220 96 218 99 208C100 198 98 190 92 186C84 182 70 182 64 188Z'), 1) +
+    M('lats', L('M62 100C62 118 66 134 74 150C82 158 92 160 98 158L98 134C88 128 78 114 72 98Z'), 1) +
+    M('traps', L('M100 50C92 52 84 55 76 59C70 63 68 69 72 75C80 82 92 92 100 104C108 92 120 82 128 75C132 69 130 63 124 59C116 55 108 52 100 50Z')) +
+    M('upperback', L('M84 96C92 102 96 108 100 112C104 108 108 102 116 96L116 126C108 132 92 132 84 126Z')) +
+    M('lowerback', L('M88 150C92 148 108 148 112 150L112 184C106 190 94 190 88 184Z')) +
+    M('reardelt', L('M60 64C52 66 48 76 48 88L49 102L57 100C60 90 62 76 60 64Z'), 1) +
+    M('triceps', L('M48 106C46 116 45 126 44 132L55 134C56 124 58 114 59 104C55 102 51 102 48 106Z'), 1) +
+    M('forearms', L('M43 142C41 154 38 172 36 188C36 194 40 198 44 196C48 180 52 164 54 148C52 144 47 141 43 142Z'), 1) +
+    line + `<path d="M100 112V186M97 222V272"/>` + mir(`<path d="M82 224C83 244 84 262 85 276"/>`) + '</g>');
+  return `<div class="bodies">${front}${back}</div>`;
 }
 
 /* Weighted sets per muscle: primary = 1 per set, secondary = half. src = '7' | '28' (days of history) or a template id. */
@@ -37,8 +72,8 @@ function mapHtml() {
   Object.keys(cov).forEach(m => lv[m] = Math.min(1, cov[m] / goal));
   const rows = Object.keys(MUSCLES).sort((a, b) => cov[a] - cov[b]), none = rows.filter(m => !cov[m]);
   const b = (v, l) => `<button class="s ${mapSrc === v ? 'on' : ''}" data-act="mapsrc" data-src="${v}">${l}</button>`;
-  return `<div class="chips" style="margin-bottom:10px">${b('7', 'Last 7 days')}${b('28', 'Last 4 weeks')}${S.templates.map(t => b(t.id, 'Plan ' + t.name.split(' ')[0])).join('')}</div>
-  <div class="card">${bodySvg(lv, true)}<div class="mu" style="margin-top:6px">Brighter means more work. A dashed outline means nothing counted. "Plan" shows what a workout template covers.</div></div>
+  return `<div class="chips">${b('7', 'Last 7 days')}${b('28', 'Last 4 weeks')}</div><div class="mu" style="margin:10px 0 6px">Or see what a session covers:</div><div class="chips" style="margin-bottom:10px">${S.templates.map(t => b(t.id, t.name)).join('')}</div>
+  <div class="card">${bodySvg(lv, true)}<div class="mu" style="margin-top:6px">Brighter means more work. A dashed outline means nothing counted. Session buttons show what a planned session covers.</div></div>
   <div class="card"><b>${none.length ? 'Not worked' : 'Everything is being worked'}</b><div class="tag">${none.map(m => MUSCLES[m]).join(', ') || 'Nice coverage.'}</div></div>
   <div class="card"><b>Sets by muscle</b>${rows.map(m => `<div class="row sp tag"><span>${MUSCLES[m]}</span><span>${Math.round(cov[m] * 10) / 10}</span></div>`).join('')}<div class="mu" style="margin-top:6px">Primary muscles count as a full set, secondary as half.</div></div>`;
 }
@@ -116,3 +151,14 @@ const exFilter = e => { const t = e.target; if (t.dataset && t.dataset.x !== und
   if (t.dataset && t.dataset.xn) { const x = S.exercises.find(z => z.id === t.dataset.xn); if (x) { x.notes = t.value; save(); } } };
 document.addEventListener('input', exFilter); document.addEventListener('change', exFilter);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeInfo(); });
+
+/* Session focus text, worked out from the muscles of the exercises in it */
+const FGROUPS = { Chest: ['chest'], Shoulders: ['frontdelt', 'sidedelt', 'reardelt'], Back: ['lats', 'upperback', 'lowerback', 'traps'], Biceps: ['biceps'], Triceps: ['triceps'], Core: ['abs', 'obliques'], Glutes: ['glutes'], Legs: ['quads', 'hamstrings', 'calves'] };
+function autoFocus(t) {
+  const w = {}; t.ex.forEach(e => { const i = getInfo(e.id), n = Math.max(1, +e.sets || 1); i.p.forEach(m => { w[m] = (w[m] || 0) + n; }); i.s.forEach(m => { w[m] = (w[m] || 0) + n / 2; }); });
+  const gr = Object.entries(FGROUPS).map(([name, ms]) => ({ name, v: ms.reduce((s, m) => s + (w[m] || 0), 0) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+  if (!gr.length) return '';
+  const pick = gr.filter(x => x.v >= gr[0].v * .2).slice(0, 3).map(x => x.name === 'Shoulders' && (w.reardelt || 0) >= .7 * x.v ? 'Rear shoulders' : x.name);
+  return pick.map((s, i) => i ? s[0].toLowerCase() + s.slice(1) : s).join(', ');
+}
+const focusOf = t => t.focusAuto === false ? (t.focus || '') : autoFocus(t);
